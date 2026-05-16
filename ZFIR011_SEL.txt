@@ -1,0 +1,7 @@
+*&---------------------------------------------------------------------*
+*& Include          ZFIR011_SEL
+*&---------------------------------------------------------------------*
+
+SELECTION-SCREEN: BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-001.
+  SELECT-OPTIONS: so_bp FOR gs_result-bp_code.
+SELECTION-SCREEN: END OF BLOCK b1.

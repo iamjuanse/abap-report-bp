@@ -1,0 +1,189 @@
+*&---------------------------------------------------------------------*
+*& Include          ZFIR011_F01
+*&---------------------------------------------------------------------*
+
+FORM at_selection_screen.
+
+*  IF so_bp IS NOT INITIAL.
+*    MESSAGE TEXT-002 TYPE 'E'.
+*  ENDIF.
+
+ENDFORM.
+
+
+FORM start_of_selection .
+
+  " ejecutar autorizacion
+  PERFORM eje_autor.
+
+  " obtener datos
+  PERFORM obt_datos.
+
+  " procesar datos
+  PERFORM pro_datos.
+
+  " visualizar datos
+  PERFORM vis_datos.
+
+ENDFORM.
+
+FORM eje_autor .
+
+  AUTHORITY-CHECK OBJECT 'S_TCODE' ID 'TCD' FIELD sy-tcode.
+  IF sy-subrc NE 0.
+    MESSAGE e172(00) WITH sy-tcode.
+  ENDIF.
+
+ENDFORM.
+
+FORM obt_datos .
+
+  IF so_bp IS NOT INITIAL.
+
+    " customer
+    SELECT  t1~customer,
+            t3~name_first && ' ' && t3~namemiddle && ' ' && t3~name_last && ' ' && t3~name_lst2 AS fullname,
+            t1~taxnumbertype,
+            t1~taxnumber1,
+            t1~cityname,
+            t1~postalcode,
+            t1~streetname,
+            t2~EmailAddress
+      FROM i_customer AS t1 LEFT OUTER JOIN i_businesspartneraddress AS t2 ON t2~businesspartner EQ t1~customer
+                            LEFT OUTER JOIN but000 AS t3                   ON t3~partner EQ t1~customer
+      WHERE t1~customer IN @so_bp INTO TABLE @DATA(lt_customer).
+
+
+    " supplier
+    SELECT  t1~supplier,
+            t3~name_first && ' ' && t3~namemiddle && ' ' && t3~name_last && ' ' && t3~name_lst2 AS fullname,
+            t1~taxnumbertype,
+            t1~taxnumber1,
+            t1~bpaddrcityname,
+            t1~postalcode,
+            t1~streetname,
+            t2~EmailAddress
+      FROM i_supplier AS t1 LEFT OUTER JOIN i_businesspartneraddress AS t2  ON t2~businesspartner EQ t1~supplier
+                            LEFT OUTER JOIN but000 AS t3                    ON t3~partner EQ t1~supplier
+      WHERE t1~supplier IN @so_bp INTO TABLE @DATA(lt_supplier).
+
+
+    " identification
+    SELECT t1~partner, t1~taxtype, t1~taxnum, t2~text
+      INTO TABLE @DATA(lt_taxnum)
+      FROM dfkkbptaxnum AS t1 RIGHT OUTER JOIN fkkbptaxtype_f4h AS t2 ON t2~taxtype = t1~taxtype
+     WHERE t1~partner IN @so_bp
+       AND t2~spras   EQ @sy-langu.
+
+
+    " process
+    LOOP AT so_bp INTO DATA(ls_bp).
+
+      " new line
+      APPEND INITIAL LINE TO gt_result ASSIGNING FIELD-SYMBOL(<fs_result>).
+      <fs_result>-bp_code           = ls_bp-low.
+
+      " customer
+      READ TABLE lt_customer INTO DATA(ls_customer) WITH KEY customer = ls_bp-low.
+      IF sy-subrc EQ 0.
+        <fs_result>-fullname        = ls_customer-fullname.
+*        <fs_result>-taxnumbertype   = ls_customer-taxnumbertype.
+*        <fs_result>-desnumbertype   = ''.
+*        <fs_result>-taxnumber       = ls_customer-taxnumber1.
+        <fs_result>-cityname        = ls_customer-cityname.
+        <fs_result>-postalcode      = ls_customer-postalcode.
+        <fs_result>-streetname      = ls_customer-streetname.
+        <fs_result>-emailaddress    = ls_customer-emailaddress.
+        <fs_result>-customer        = ls_bp-low.
+        <fs_result>-supplier        = ''.
+
+        DATA(lc_insertado) = abap_true.
+      ENDIF.
+
+      " supplier
+      READ TABLE lt_supplier INTO DATA(ls_supplier) WITH KEY supplier = ls_bp-low.
+      IF sy-subrc EQ 0.
+
+        IF lc_insertado EQ abap_true.
+          <fs_result>-supplier        = ls_bp-low.
+        ELSE.
+          <fs_result>-fullname        = ls_supplier-fullname.
+*          <fs_result>-taxnumbertype   = ls_supplier-taxnumbertype.
+*          <fs_result>-desnumbertype   = ''.
+*          <fs_result>-taxnumber       = ls_supplier-taxnumber1.
+          <fs_result>-cityname        = ls_supplier-bpaddrcityname.
+          <fs_result>-postalcode      = ls_supplier-postalcode.
+          <fs_result>-streetname      = ls_supplier-streetname.
+          <fs_result>-emailaddress    = ls_supplier-emailaddress.
+          <fs_result>-customer        = ''.
+          <fs_result>-supplier        = ls_supplier-supplier.
+        ENDIF.
+
+      ENDIF.
+
+      " identification
+      READ TABLE lt_taxnum INTO DATA(ls_taxnum) WITH KEY partner = ls_bp-low.
+      IF sy-subrc EQ 0.
+        <fs_result>-taxnumbertype = ls_taxnum-taxtype.
+        <fs_result>-desnumbertype = ls_taxnum-text.
+        <fs_result>-taxnumber     = ls_taxnum-taxnum.
+      ENDIF.
+
+      CLEAR: lc_insertado.
+
+    ENDLOOP.
+
+  ENDIF.
+
+ENDFORM.
+
+FORM pro_datos .
+
+ENDFORM.
+
+FORM vis_datos .
+
+  DATA: lo_alv     TYPE REF TO cl_salv_table,
+        lo_columns TYPE REF TO cl_salv_columns_table,
+        lo_column  TYPE REF TO cl_salv_column_table.
+
+  TRY.
+
+      IF gt_result IS NOT INITIAL.
+        cl_salv_table=>factory(
+          IMPORTING
+            r_salv_table = lo_alv
+          CHANGING
+            t_table      = gt_result ).
+      ENDIF.
+
+      " activar funcionalidades estándar
+      lo_alv->get_functions( )->set_all( abap_true ).
+
+      " Optimizar ancho columnas
+      lo_alv->get_columns( )->set_optimize( abap_true ).
+
+      " Modificar catalogo
+      lo_columns = lo_alv->get_columns( ).
+      TRY.
+          lo_column ?= lo_columns->get_column( 'BP_CODE' ).
+          lo_column->set_short_text( 'BP' ).
+          lo_column->set_medium_text( 'B. Partner' ).
+          lo_column->set_long_text( 'Business Partner' ).
+
+          lo_column ?= lo_columns->get_column( 'FULLNAME' ).
+          lo_column->set_short_text( 'Nombre' ).
+          lo_column->set_medium_text( 'Nombre' ).
+          lo_column->set_long_text( 'Nombre' ).
+
+        CATCH cx_salv_not_found.
+      ENDTRY.
+
+      " Mostrar ALV
+      lo_alv->display( ).
+
+    CATCH cx_salv_msg INTO DATA(lx_msg).
+      MESSAGE lx_msg->get_text( ) TYPE 'E'.
+  ENDTRY.
+
+ENDFORM.

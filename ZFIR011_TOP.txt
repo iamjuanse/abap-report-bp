@@ -1,0 +1,20 @@
+*&---------------------------------------------------------------------*
+*& Include          ZFIR011_TOP
+*&---------------------------------------------------------------------*
+
+TYPES: BEGIN OF gy_result,
+         bp_code       TYPE i_customer-customer,
+         fullname      TYPE i_customer-customerfullname,
+         taxnumbertype TYPE i_customer-taxnumbertype,
+         desnumbertype TYPE tfktaxnumtype_t-text,
+         taxnumber     TYPE dfkkbptaxnum-taxnum,
+         cityname      TYPE i_customer-cityname,
+         postalcode    TYPE i_customer-postalcode,
+         streetname    TYPE i_customer-streetname,
+         emailaddress  TYPE i_addressemailaddress-emailaddress,
+         customer      TYPE i_customer-customer,
+         supplier      TYPE i_supplier-supplier,
+       END OF gy_result.
+
+DATA: gs_result TYPE gy_result,
+      gt_result TYPE STANDARD TABLE OF gy_result.

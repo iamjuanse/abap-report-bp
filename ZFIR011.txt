@@ -1,0 +1,16 @@
+*&--------------------------------------------------------------------*
+* PROGRAMA    : ZFIR011                                               *
+* DESCRIPCION : Reporte Consulta de Terceros                          *
+* MODULO      : FI                                                    *
+* FUNCIONAL   : Alberto Rivera                                        *
+* AUTOR       : Juan Jimenez -  Seidor                                *
+* FECHA       : 08.05.2025                                            *
+*&--------------------------------------------------------------------*
+REPORT zfir011.
+
+INCLUDE ZFIR011_top.
+INCLUDE ZFIR011_sel.
+INCLUDE ZFIR011_cls.
+INCLUDE ZFIR011_mai.
+INCLUDE ZFIR011_for.
+INCLUDE ZFIR011_f01.

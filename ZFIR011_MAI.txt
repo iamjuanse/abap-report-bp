@@ -1,0 +1,9 @@
+*&---------------------------------------------------------------------*
+*& Include          ZFIR011_MAI
+*&---------------------------------------------------------------------*
+
+AT SELECTION-SCREEN.
+  PERFORM at_selection_screen.
+
+START-OF-SELECTION.
+  PERFORM start_of_selection.
